@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_form_helpers.html" import render_field %}
+{% block title %}Wallet | WestCW{% endblock %}
+{% block content %}
+<section class="page-hero compact">
+  <span class="eyebrow">Wallet</span>
+  <h1>Manage balance before running topup or travel eSIM transactions.</h1>
+  <p>If your wallet has enough balance, the transaction can proceed. Otherwise you will see an insufficient balance message and need to recharge first.</p>
+</section>
+
+<section class="form-layout">
+  <form method="post" class="form-card">
+    {{ form.hidden_tag() }}
+    <div class="section-heading">
+      <h2>Add Amount Request</h2>
+    </div>
+    <div class="field-grid">
+      <div class="field">{{ render_field(form.amount) }}</div>
+      <div class="field full">{{ render_field(form.note, "input textarea") }}</div>
+    </div>
+    {{ form.submit(class_="btn btn-primary") }}
+  </form>
+
+  <aside class="side-panel">
+    <h2>Wallet Summary</h2>
+    <div class="detail-stack">
+      <div><strong>Current Balance</strong><span>${{ '%.2f'|format(current_user.wallet_balance or 0) }}</span></div>
+      <div><strong>Funding Method</strong><span>Manual for now</span></div>
+      <div><strong>Admin Review</strong><span>Add amount requests stay pending until approved</span></div>
+    </div>
+  </aside>
+</section>
+
+<section class="dashboard-grid">
+  <article class="dashboard-card">
+    <div class="section-heading">
+      <h2>Wallet History</h2>
+    </div>
+    {% if wallet_entries %}
+      <div class="admin-history">
+        {% for item in wallet_entries %}
+          <div class="history-card">
+            <div class="history-head">
+              <strong>{{ item.entry_type.replace('_', ' ')|title }}</strong>
+              <span>${{ '%.2f'|format(item.amount) }} | {{ item.status }}</span>
+            </div>
+            <p>{{ item.note or 'Wallet entry' }}{% if item.reference %} | Ref: {{ item.reference }}{% endif %}</p>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-state">No wallet history yet.</p>
+    {% endif %}
+  </article>
+</section>
+{% endblock %}

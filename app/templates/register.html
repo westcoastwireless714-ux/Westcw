@@ -1,0 +1,52 @@
+{% extends "auth_base.html" %}
+{% from "_form_helpers.html" import render_field %}
+{% block title %}Register | WestCW{% endblock %}
+{% block intro %}
+<span class="eyebrow">Create Account</span>
+<h1>Set up your dealer profile in a few minutes.</h1>
+<p>Once registered, your team can use the dashboard for topup and activation submissions.</p>
+<p class="muted">Store details can be edited later too, but filling them now helps admin review.</p>
+{% endblock %}
+{% block form_content %}
+  <form method="post" class="form-card auth-card">
+    {{ form.hidden_tag() }}
+    <div class="grid">
+      <div class="full">
+        {{ render_field(form.full_name) }}
+      </div>
+      <div class="full">
+        {{ render_field(form.company_name) }}
+      </div>
+      <div>
+        {{ render_field(form.phone_number) }}
+      </div>
+      <div>
+        {{ render_field(form.store_name) }}
+      </div>
+      <div class="full">
+        {{ render_field(form.store_address) }}
+      </div>
+      <div>
+        {{ render_field(form.city) }}
+      </div>
+      <div>
+        {{ render_field(form.state) }}
+      </div>
+      <div>
+        {{ render_field(form.postal_code) }}
+      </div>
+      <div class="full">
+        {{ render_field(form.email) }}
+      </div>
+      <div>
+        {{ render_field(form.password) }}
+      </div>
+      <div>
+        {{ render_field(form.confirm_password) }}
+      </div>
+      <div class="full">
+        {{ form.submit(class_="btn btn-primary full-width") }}
+      </div>
+    </div>
+  </form>
+{% endblock %}

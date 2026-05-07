@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% from "_form_helpers.html" import render_field %}
+{% block title %}Customer Detail | WestCW{% endblock %}
+{% block content %}
+<section class="page-hero compact">
+  <span class="eyebrow">Customer Detail</span>
+  <h1>{{ customer.full_name }}</h1>
+  <p>Admin can update profile details here and track every topup and travel eSIM order for this customer.</p>
+</section>
+
+<section class="form-layout">
+  <form method="post" class="form-card">
+    {{ form.hidden_tag() }}
+    <div class="field-grid">
+      <div class="field">{{ render_field(form.full_name) }}</div>
+      <div class="field">{{ render_field(form.company_name) }}</div>
+      <div class="field">{{ render_field(form.phone_number) }}</div>
+      <div class="field">{{ render_field(form.store_name) }}</div>
+      <div class="field full">{{ render_field(form.store_address) }}</div>
+      <div class="field">{{ render_field(form.city) }}</div>
+      <div class="field">{{ render_field(form.state) }}</div>
+      <div class="field">{{ render_field(form.postal_code) }}</div>
+      <div class="field full">{{ render_field(form.notes, "input textarea") }}</div>
+      <div class="field full checkbox-field">
+        <label>{{ form.is_admin() }} {{ form.is_admin.label.text }}</label>
+      </div>
+    </div>
+    {{ form.submit(class_="btn btn-primary") }}
+  </form>
+
+  <aside class="side-panel">
+    <h2>Account Summary</h2>
+    <div class="detail-stack">
+      <div><strong>Email</strong><span>{{ customer.email }}</span></div>
+      <div><strong>Role</strong><span>{{ 'Admin' if customer.is_admin else 'Customer' }}</span></div>
+      <div><strong>Joined</strong><span>{{ customer.created_at.strftime('%Y-%m-%d') }}</span></div>
+      <div><strong>Store</strong><span>{{ customer.store_name or 'Not added yet' }}</span></div>
+      <div><strong>Wallet Balance</strong><span>${{ '%.2f'|format(customer.wallet_balance or 0) }}</span></div>
+    </div>
+
+    <div class="side-panel-spacer"></div>
+    <h2>Wallet Update</h2>
+    <form method="post" class="inline-form-stack">
+      {{ wallet_form.hidden_tag() }}
+      <div class="field">{{ render_field(wallet_form.action) }}</div>
+      <div class="field">{{ render_field(wallet_form.amount) }}</div>
+      <div class="field full">{{ render_field(wallet_form.note, "input textarea") }}</div>
+      {{ wallet_form.submit(class_="btn btn-primary") }}
+    </form>
+  </aside>
+</section>
+
+<section class="dashboard-grid admin-layout">
+  <article class="dashboard-card">
+    <div class="section-heading">
+      <h2>Wallet History</h2>
+    </div>
+    {% if wallet_entries %}
+      <div class="admin-history">
+        {% for item in wallet_entries %}
+          <div class="history-card">
+            <div class="history-head">
+              <strong>{{ item.entry_type.replace('_', ' ')|title }}</strong>
+              <span>${{ '%.2f'|format(item.amount) }} | {{ item.status }}</span>
+            </div>
+            <p>{{ item.note or 'Wallet entry' }}{% if item.reference %} | Ref: {{ item.reference }}{% endif %}</p>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-state">No wallet history for this customer.</p>
+    {% endif %}
+  </article>
+
+  <article class="dashboard-card">
+    <div class="section-heading">
+      <h2>Topup History</h2>
+    </div>
+    {% if topups %}
+      <div class="admin-history">
+        {% for item in topups %}
+          <div class="history-card">
+            <div class="history-head">
+              <strong>{{ item.network }} | ${{ item.amount }}</strong>
+              <span>{{ item.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+            </div>
+            <p>{{ item.phone_number }} | Ref: {{ item.reference }}</p>
+            <form method="post" action="{{ url_for('main.update_topup_status', topup_id=item.id) }}" class="status-form">
+              <select name="status" class="input compact-input">
+                <option {% if item.status == 'Pending' %}selected{% endif %}>Pending</option>
+                <option {% if item.status == 'Processing' %}selected{% endif %}>Processing</option>
+                <option {% if item.status == 'Completed' %}selected{% endif %}>Completed</option>
+                <option {% if item.status == 'Rejected' %}selected{% endif %}>Rejected</option>
+              </select>
+              <button type="submit" class="btn btn-secondary">Update</button>
+            </form>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-state">No topup history for this customer.</p>
+    {% endif %}
+  </article>
+
+  <article class="dashboard-card">
+    <div class="section-heading">
+      <h2>Travel eSIM History</h2>
+    </div>
+    {% if esim_orders %}
+      <div class="admin-history">
+        {% for item in esim_orders %}
+          <div class="history-card">
+            <div class="history-head">
+              <strong>{{ item.country }} | {{ item.plan_name }}</strong>
+              <span>{{ item.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+            </div>
+            <p>{{ item.user_identifier }} | Plan ID: {{ item.plan_id }}{% if item.iccid %} | ICCID: {{ item.iccid }}{% endif %}</p>
+            {% if item.qr_code %}
+              <div class="qr-preview-card admin-qr-card">
+                {% if esim_qr_images.get(item.id) %}
+                  <img src="{{ esim_qr_images[item.id] }}" alt="QR code for {{ item.plan_name }}">
+                {% else %}
+                  <div class="qr-preview-fallback">QR</div>
+                {% endif %}
+                <div class="qr-preview-copy">
+                  <strong>Scannable QR</strong>
+                  <span>Customer can scan this on the device to install the eSIM. If image is unavailable, use the activation code below.</span>
+                  <code>{{ item.qr_code }}</code>
+                </div>
+              </div>
+            {% endif %}
+            <form method="post" action="{{ url_for('main.update_esim_status', order_id=item.id) }}" class="status-form">
+              <select name="status" class="input compact-input">
+                <option {% if item.status == 'Pending' %}selected{% endif %}>Pending</option>
+                <option {% if item.status == 'Processing' %}selected{% endif %}>Processing</option>
+                <option {% if item.status == 'Completed' %}selected{% endif %}>Completed</option>
+                <option {% if item.status == 'Rejected' %}selected{% endif %}>Rejected</option>
+              </select>
+              <button type="submit" class="btn btn-secondary">Update</button>
+            </form>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-state">No travel eSIM history for this customer.</p>
+    {% endif %}
+  </article>
+</section>
+{% endblock %}

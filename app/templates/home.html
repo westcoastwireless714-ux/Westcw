@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Home | WestCW{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-copy">
+    <span class="eyebrow">Wireless commerce, redesigned</span>
+    <h1>Launch dealer-ready topups and travel eSIM sales from one modern portal.</h1>
+    <p>
+      WestCW is a polished Flask foundation for prepaid topups, travel eSIM orders, team onboarding,
+      and client messaging. API token integration can be wired in once provider credentials are available.
+    </p>
+    <div class="hero-actions">
+      <a href="{{ url_for('main.register') }}" class="btn btn-primary">Create Dealer Account</a>
+      <a href="{{ url_for('main.topup') }}" class="btn btn-secondary">Explore Topups</a>
+    </div>
+    <div class="hero-metrics">
+      <div><strong>24/7</strong><span>Submission flow</span></div>
+      <div><strong>Global</strong><span>Travel eSIM catalog</span></div>
+      <div><strong>PostgreSQL</strong><span>Production-ready storage</span></div>
+    </div>
+  </div>
+  <div class="hero-card">
+    <img src="{{ url_for('static', filename='img/hero-abstract.svg') }}" alt="Dashboard illustration">
+    <div class="hero-panel">
+      <span>Live demo panel</span>
+      <strong>Topup + Travel eSIM Queue</strong>
+      <ul>
+        <li>Fast dealer login</li>
+        <li>Structured request forms</li>
+        <li>Heroku deployment ready</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="feature-grid">
+  <article class="feature-card">
+    <h2>Topup Management</h2>
+    <p>Capture phone number, amount, network, and order reference through a clean operational form.</p>
+  </article>
+  <article class="feature-card">
+    <h2>Travel eSIM Orders</h2>
+    <p>Sell country-based eSIM plans with catalog-driven plan IDs, dealer tracking, and provider response capture.</p>
+  </article>
+  <article class="feature-card">
+    <h2>Secure Accounts</h2>
+    <p>Flask-Login and password hashing are already set up for user authentication and session handling.</p>
+  </article>
+</section>
+{% endblock %}

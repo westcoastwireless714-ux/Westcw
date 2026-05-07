@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Admin Panel | WestCW{% endblock %}
+{% block content %}
+<section class="page-hero compact">
+  <span class="eyebrow">Admin Panel</span>
+  <h1>Monitor customers and transaction history.</h1>
+  <p>See all dealer accounts, store profiles, topup submissions, and travel eSIM orders from a single admin workspace.</p>
+</section>
+
+<section class="stats-grid">
+  <article class="dashboard-card stat-card">
+    <strong>{{ customers|length }}</strong>
+    <span>Total customers</span>
+  </article>
+  <article class="dashboard-card stat-card">
+    <strong>{{ latest_topups|length }}</strong>
+    <span>Recent topups shown</span>
+  </article>
+  <article class="dashboard-card stat-card">
+    <strong>{{ latest_esim_orders|length }}</strong>
+    <span>Recent eSIM orders shown</span>
+  </article>
+  <article class="dashboard-card stat-card">
+    <strong>{{ pending_wallet_requests|length }}</strong>
+    <span>Pending wallet requests</span>
+  </article>
+</section>
+
+<section class="dashboard-grid admin-layout">
+  <article class="dashboard-card">
+    <div class="section-heading">
+      <h2>Customer Directory</h2>
+    </div>
+    <div class="admin-list">
+      {% for customer in customers %}
+        <a href="{{ url_for('main.admin_customer_detail', user_id=customer.id) }}" class="admin-list-row">
+          <div>
+            <strong>{{ customer.full_name }}</strong>
+            <span>{{ customer.store_name or customer.company_name or customer.email }}</span>
+          </div>
+          <span>{{ 'Admin' if customer.is_admin else 'Customer' }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  </article>
+
+  <article class="dashboard-card">
+    <div class="section-heading">
+      <h2>Latest Topups</h2>
+    </div>
+    <div class="data-list">
+      {% for item in latest_topups %}
+        <div class="data-row stacked-row">
+          <div>
+            <strong>{{ item.user.full_name }} | {{ item.product_title or item.network }} | ${{ item.amount }}</strong>
+            <span>{{ item.phone_number }} | {{ item.reference }} | SKU {{ item.product_sku or 'N/A' }}</span>
+          </div>
+          <span class="status-pill">{{ item.status }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  </article>
+
+  <article class="dashboard-card">
+    <div class="section-heading">
+      <h2>Latest Travel eSIM Orders</h2>
+    </div>
+    <div class="data-list">
+      {% for item in latest_esim_orders %}
+        <div class="data-row stacked-row">
+          <div>
+            <strong>{{ item.user.full_name }} | {{ item.country }}</strong>
+            <span>{{ item.plan_name }} | {{ item.user_identifier }}</span>
+          </div>
+          <span class="status-pill">{{ item.status }}</span>
+        </div>
+      {% endfor %}
+    </div>
+  </article>
+
+  <article class="dashboard-card">
+    <div class="section-heading">
+      <h2>Pending Wallet Requests</h2>
+    </div>
+    {% if pending_wallet_requests %}
+      <div class="admin-history">
+        {% for item in pending_wallet_requests %}
+          <div class="history-card">
+            <div class="history-head">
+              <strong>{{ item.user.full_name }} | ${{ '%.2f'|format(item.amount) }}</strong>
+              <span>{{ item.created_at.strftime('%Y-%m-%d %H:%M') }}</span>
+            </div>
+            <p>{{ item.note or 'Wallet funding request' }}{% if item.reference %} | Ref: {{ item.reference }}{% endif %}</p>
+            <div class="status-form">
+              <form method="post" action="{{ url_for('main.manage_wallet_request', entry_id=item.id, action='approve') }}">
+                <button type="submit" class="btn btn-primary">Approve</button>
+              </form>
+              <form method="post" action="{{ url_for('main.manage_wallet_request', entry_id=item.id, action='reject') }}">
+                <button type="submit" class="btn btn-secondary">Reject</button>
+              </form>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-state">No pending wallet requests.</p>
+    {% endif %}
+  </article>
+</section>
+{% endblock %}

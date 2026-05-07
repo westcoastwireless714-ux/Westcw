@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+{% from "_form_helpers.html" import render_field %}
+{% block title %}Topup | WestCW{% endblock %}
+{% block content %}
+<section class="page-hero compact">
+  <span class="eyebrow">Topup Requests</span>
+  <h1>Choose a topup brand and submit in one click.</h1>
+  
+</section>
+
+<section class="topup-browser">
+  <div class="topup-browser-head">
+    <div>
+      <h2>Available Topup Brands</h2>
+      
+    </div>
+    <div class="field topup-search-field">
+      
+      <input id="carrier-search" class="input" type="text" placeholder="Search by carrier or product">
+    </div>
+  </div>
+
+  <div class="topup-tabs">
+    <button type="button" class="topup-tab {% if active_bucket == 'domestic' %}active{% endif %}" data-bucket-tab="domestic">Domestic</button>
+    <button type="button" class="topup-tab {% if active_bucket == 'international' %}active{% endif %}" data-bucket-tab="international">International</button>
+  </div>
+
+  <div class="carrier-grid bucket-grid {% if active_bucket != 'domestic' %}hidden-grid{% endif %}" id="bucket-domestic" data-bucket-grid="domestic">
+    {% for group in carrier_groups.domestic %}
+      <button
+        type="button"
+        class="carrier-card"
+        data-carrier="{{ group.carrier }}"
+        data-bucket="domestic"
+        data-products='[
+          {% for product in group.products %}
+            {
+              "sku": {{ product.sku|tojson }},
+              "title": {{ product.title|tojson }},
+              "amount_text": {{ product.amount_text|tojson }},
+              "is_variable_amount": {{ "true" if product.is_variable_amount else "false" }},
+              "min_amount": {{ product.min_amount|tojson }},
+              "max_amount": {{ product.max_amount|tojson }},
+              "fixed_amount": {{ product.fixed_amount|tojson }}
+            }{% if not loop.last %},{% endif %}
+          {% endfor %}
+        ]'
+      >
+        <div class="carrier-image-wrap">
+          <img src="{{ url_for('static', filename='img/topups/' ~ group.image) }}" alt="{{ group.carrier }} topup image">
+        </div>
+        <div class="carrier-card-copy">
+          <strong>{{ group.carrier }}</strong>
+        </div>
+      </button>
+    {% endfor %}
+  </div>
+
+  <div class="carrier-grid bucket-grid {% if active_bucket != 'international' %}hidden-grid{% endif %}" id="bucket-international" data-bucket-grid="international">
+    {% for group in carrier_groups.international %}
+      <button
+        type="button"
+        class="carrier-card"
+        data-carrier="{{ group.carrier }}"
+        data-bucket="international"
+        data-products='[
+          {% for product in group.products %}
+            {
+              "sku": {{ product.sku|tojson }},
+              "title": {{ product.title|tojson }},
+              "amount_text": {{ product.amount_text|tojson }},
+              "is_variable_amount": {{ "true" if product.is_variable_amount else "false" }},
+              "min_amount": {{ product.min_amount|tojson }},
+              "max_amount": {{ product.max_amount|tojson }},
+              "fixed_amount": {{ product.fixed_amount|tojson }}
+            }{% if not loop.last %},{% endif %}
+          {% endfor %}
+        ]'
+      >
+        <div class="carrier-image-wrap">
+          <img src="{{ url_for('static', filename='img/topups/' ~ group.image) }}" alt="{{ group.carrier }} topup image">
+        </div>
+        <div class="carrier-card-copy">
+          <strong>{{ group.carrier }}</strong>
+        </div>
+      </button>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="modal-shell" id="topup-modal" hidden>
+  <div class="modal-backdrop" data-close-modal></div>
+  <div class="modal-card">
+    <button type="button" class="modal-close" data-close-modal aria-label="Close">&times;</button>
+    <div class="modal-head">
+      <span class="eyebrow">New Topup Order</span>
+      <h2 id="modal-carrier-name">Carrier</h2>
+      <p id="modal-carrier-summary">Select product and submit dealer request.</p>
+    </div>
+
+    <form method="post" class="modal-form">
+      {{ form.hidden_tag() }}
+      <div class="field-grid">
+        <div class="field full">
+          {{ render_field(form.product_sku) }}
+        </div>
+        <div class="field">
+          {{ render_field(form.phone_number) }}
+        </div>
+        <div class="field">
+          {{ render_field(form.amount) }}
+          <p class="helper-copy" id="amount-hint">Enter amount only when the selected product allows a range.</p>
+        </div>
+      </div>
+      <div class="submit-row">
+        {{ form.submit(class_="btn btn-primary", id="topup-submit-button") }}
+        <div class="submit-loader" id="topup-submit-loader" hidden>
+          <span class="loader-spinner"></span>
+          <span>Submitting topup request...</span>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const modal = document.getElementById("topup-modal");
+    const closeButtons = document.querySelectorAll("[data-close-modal]");
+    const cards = document.querySelectorAll(".carrier-card");
+    const tabButtons = document.querySelectorAll("[data-bucket-tab]");
+    const bucketGrids = document.querySelectorAll("[data-bucket-grid]");
+    const searchInput = document.getElementById("carrier-search");
+    const carrierTitle = document.getElementById("modal-carrier-name");
+    const carrierSummary = document.getElementById("modal-carrier-summary");
+    const productSelect = document.getElementById("product_sku");
+    const amountInput = document.getElementById("amount");
+    const amountHint = document.getElementById("amount-hint");
+    const topupForm = document.querySelector(".modal-form");
+    const submitButton = document.getElementById("topup-submit-button");
+    const submitLoader = document.getElementById("topup-submit-loader");
+
+    function closeModal() {
+      modal.hidden = true;
+      document.body.classList.remove("modal-open");
+    }
+
+    function openModal() {
+      modal.hidden = false;
+      document.body.classList.add("modal-open");
+    }
+
+    function activateBucket(bucket) {
+      tabButtons.forEach((button) => {
+        button.classList.toggle("active", button.dataset.bucketTab === bucket);
+      });
+      bucketGrids.forEach((grid) => {
+        grid.classList.toggle("hidden-grid", grid.dataset.bucketGrid !== bucket);
+      });
+    }
+
+    function setAmountRules(product) {
+      if (!product || !amountInput) return;
+      if (product.is_variable_amount) {
+        amountInput.value = product.min_amount || "";
+        amountInput.readOnly = false;
+        amountInput.min = product.min_amount || "";
+        amountInput.max = product.max_amount || "";
+        amountHint.textContent = `Allowed range: $${Number(product.min_amount).toFixed(2)} to $${Number(product.max_amount).toFixed(2)}.`;
+      } else {
+        amountInput.value = product.fixed_amount || "";
+        amountInput.readOnly = true;
+        amountInput.min = "";
+        amountInput.max = "";
+        amountHint.textContent = `Fixed amount product: ${product.amount_text}.`;
+      }
+    }
+
+    function populateProducts(products) {
+      const currentValue = productSelect.value;
+      productSelect.innerHTML = "";
+      products.forEach((product) => {
+        const option = document.createElement("option");
+        option.value = product.sku;
+        option.textContent = `${product.title} | SKU ${product.sku} | ${product.amount_text}`;
+        option.dataset.product = JSON.stringify(product);
+        productSelect.appendChild(option);
+      });
+      if ([...productSelect.options].some((option) => option.value === currentValue)) {
+        productSelect.value = currentValue;
+      }
+      const activeOption = productSelect.selectedOptions[0];
+      if (activeOption) {
+        setAmountRules(JSON.parse(activeOption.dataset.product));
+      }
+    }
+
+    cards.forEach((card) => {
+      card.addEventListener("click", function () {
+        const carrier = card.dataset.carrier;
+        const products = JSON.parse(card.dataset.products);
+        activateBucket(card.dataset.bucket || "domestic");
+        carrierTitle.textContent = carrier;
+        carrierSummary.textContent = `${products.length} products available for ${carrier}.`;
+        populateProducts(products);
+        openModal();
+      });
+    });
+
+    tabButtons.forEach((button) => {
+      button.addEventListener("click", function () {
+        activateBucket(button.dataset.bucketTab);
+      });
+    });
+
+    closeButtons.forEach((button) => button.addEventListener("click", closeModal));
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && !modal.hidden) closeModal();
+    });
+
+    productSelect.addEventListener("change", function () {
+      const option = productSelect.selectedOptions[0];
+      if (!option) return;
+      setAmountRules(JSON.parse(option.dataset.product));
+    });
+
+    searchInput.addEventListener("input", function () {
+      const query = searchInput.value.trim().toLowerCase();
+      cards.forEach((card) => {
+        const haystack = `${card.dataset.carrier} ${card.dataset.products}`.toLowerCase();
+        card.style.display = !query || haystack.includes(query) ? "" : "none";
+      });
+    });
+
+    topupForm.addEventListener("submit", function () {
+      if (submitButton) {
+        submitButton.disabled = true;
+        submitButton.classList.add("is-loading");
+      }
+      if (submitLoader) {
+        submitLoader.hidden = false;
+      }
+    });
+
+    activateBucket({{ active_bucket|tojson }});
+  })();
+</script>
+{% endblock %}

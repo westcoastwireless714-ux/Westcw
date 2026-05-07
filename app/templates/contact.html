@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_form_helpers.html" import render_field %}
+{% block title %}Contact | WestCW{% endblock %}
+{% block content %}
+<section class="page-hero compact">
+  <span class="eyebrow">Contact Us</span>
+  <h1>Talk to our onboarding and support team.</h1>
+  <p>Use the form below for sales, account support, or integration inquiries.</p>
+</section>
+
+<section class="form-layout single">
+  <form method="post" class="form-card">
+    {{ form.hidden_tag() }}
+    <div class="field-grid">
+      <div class="field">
+        {{ render_field(form.full_name) }}
+      </div>
+      <div class="field">
+        {{ render_field(form.email) }}
+      </div>
+      <div class="field full">
+        {{ render_field(form.subject) }}
+      </div>
+      <div class="field full">
+        {{ render_field(form.message, "input textarea") }}
+      </div>
+    </div>
+    {{ form.submit(class_="btn btn-primary") }}
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block title %}Travel eSIM | WestCW{% endblock %}
+{% block content %}
+<section class="page-hero compact">
+  <span class="eyebrow">Travel eSIM</span>
+  <h1>Search a destination and activate the matching travel eSIM plan.</h1>
+  <p>Type a country name or ISO2 code, review the matching plans, then submit the selected <code>plan_id</code> directly to SimGuyz.</p>
+</section>
+
+<section class="esim-workspace">
+  <aside class="esim-search-panel">
+    <div class="esim-search-card">
+      <h2>Find Country Plans</h2>
+      <div class="field">
+        <input id="esim-search" class="input" type="text" placeholder="Enter country or ISO2">
+      </div>
+      <button type="button" class="btn btn-primary full-width" id="esim-search-button">Load Plans</button>
+      <label class="esim-toggle">
+        <input type="checkbox" id="esim-global-toggle">
+        <span>Also show regional/global plans</span>
+      </label>
+    </div>
+  </aside>
+
+  <section class="esim-results-panel">
+    <div class="section-heading">
+      <h2>Available Plans</h2>
+      <span class="status-pill" id="esim-results-count">0 results</span>
+    </div>
+
+    <p class="empty-state" id="esim-results-idle">Search for a destination to load available plans.</p>
+    <p class="empty-state" id="esim-results-empty" hidden>No matching plans found for this search.</p>
+
+    <form method="post" id="esim-order-form" class="esim-order-form">
+      {{ form.hidden_tag() }}
+      <div class="esim-plan-grid" id="esim-plan-grid" hidden></div>
+      {{ form.plan_id(class_="visually-hidden", id="plan_id") }}
+
+      <div class="esim-selection-bar" id="esim-selection-bar" hidden>
+        <p id="esim-selection-text">Select a plan to continue.</p>
+        {{ form.submit(class_="btn btn-primary", id="esim-submit-button", disabled=true) }}
+      </div>
+
+      <div class="submit-loader" id="esim-submit-loader" hidden>
+        <span class="loader-spinner"></span>
+        <span>Submitting travel eSIM order...</span>
+      </div>
+    </form>
+  </section>
+</section>
+
+<script id="esim-plan-data" type="application/json">
+[
+  {% for plan in travel_plans %}
+    {
+      "client_sku": {{ plan.client_sku|tojson }},
+      "plan_id": {{ plan.plan_id|tojson }},
+      "title": {{ plan.title|tojson }},
+      "country": {{ plan.country|tojson }},
+      "display_country": {{ plan.display_country|tojson }},
+      "iso2": {{ plan.iso2|tojson }},
+      "iso2_primary": {{ plan.iso2_primary|tojson }},
+      "searchable_countries": {{ plan.searchable_countries|tojson }},
+      "searchable_iso2": {{ plan.searchable_iso2|tojson }},
+      "dealer_price_text": {{ plan.dealer_price_text|tojson }},
+      "data_gb_text": {{ plan.data_gb_text|tojson }},
+      "days_text": {{ plan.days_text|tojson }},
+      "validity_label": {{ plan.validity_label|tojson }},
+      "is_regional_global": {{ "true" if plan.is_regional_global else "false" }}
+    }{% if not loop.last %},{% endif %}
+  {% endfor %}
+]
+</script>
+
+<script>
+  (function () {
+    const plans = JSON.parse(document.getElementById("esim-plan-data").textContent);
+    const searchInput = document.getElementById("esim-search");
+    const searchButton = document.getElementById("esim-search-button");
+    const globalToggle = document.getElementById("esim-global-toggle");
+    const resultsCount = document.getElementById("esim-results-count");
+    const idleState = document.getElementById("esim-results-idle");
+    const emptyState = document.getElementById("esim-results-empty");
+    const planGrid = document.getElementById("esim-plan-grid");
+    const planField = document.getElementById("plan_id");
+    const selectionBar = document.getElementById("esim-selection-bar");
+    const selectionText = document.getElementById("esim-selection-text");
+    const submitButton = document.getElementById("esim-submit-button");
+    const submitLoader = document.getElementById("esim-submit-loader");
+    const orderForm = document.getElementById("esim-order-form");
+
+    let selectedPlanId = planField.value || "";
+
+    function filterPlans() {
+      const query = searchInput.value.trim().toLowerCase();
+      const includeGlobal = globalToggle.checked;
+      if (!query) {
+        return [];
+      }
+
+      return plans.filter((plan) => {
+        const matchesExactCountry = plan.searchable_countries.split(" ").includes(query);
+        const matchesCountryText = plan.searchable_countries.includes(query);
+        const isoValues = plan.searchable_iso2.split(" ").filter(Boolean);
+        const matchesIso = isoValues.includes(query);
+        const primaryMatch = matchesExactCountry || matchesIso || matchesCountryText;
+        if (!primaryMatch) {
+          return false;
+        }
+        if (plan.is_regional_global && !includeGlobal) {
+          return matchesExactCountry || matchesIso ? false : false;
+        }
+        return true;
+      });
+    }
+
+    function renderPlans() {
+      const query = searchInput.value.trim().toLowerCase();
+      const matches = filterPlans();
+      planGrid.innerHTML = "";
+
+      if (!query) {
+        planGrid.hidden = true;
+        idleState.hidden = false;
+        emptyState.hidden = true;
+        selectionBar.hidden = true;
+        resultsCount.textContent = "0 results";
+        return;
+      }
+
+      idleState.hidden = true;
+      resultsCount.textContent = `${matches.length} results`;
+
+      if (!matches.length) {
+        planGrid.hidden = true;
+        emptyState.hidden = false;
+        selectionBar.hidden = true;
+        return;
+      }
+
+      emptyState.hidden = true;
+      planGrid.hidden = false;
+
+      matches.forEach((plan) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "esim-plan-card";
+        if (plan.plan_id === selectedPlanId) {
+          button.classList.add("is-selected");
+        }
+        button.innerHTML = `
+          <div class="esim-plan-card-head">
+            <strong>${plan.title}</strong>
+            <span>${plan.dealer_price_text || "-"}</span>
+          </div>
+          <div class="esim-plan-card-meta">
+            <span>${plan.validity_label}</span>
+          </div>
+        `;
+        button.addEventListener("click", function () {
+          selectedPlanId = plan.plan_id;
+          planField.value = plan.plan_id;
+          selectionBar.hidden = false;
+          selectionText.textContent = `Selected plan: ${plan.title} | ${plan.dealer_price_text || "-"} | ${plan.validity_label}`;
+          submitButton.disabled = false;
+          renderPlans();
+        });
+        planGrid.appendChild(button);
+      });
+
+      if (selectedPlanId && matches.some((plan) => plan.plan_id === selectedPlanId)) {
+        const activePlan = matches.find((plan) => plan.plan_id === selectedPlanId);
+        selectionBar.hidden = false;
+        selectionText.textContent = `Selected plan: ${activePlan.title} | ${activePlan.dealer_price_text || "-"} | ${activePlan.validity_label}`;
+        submitButton.disabled = false;
+      } else {
+        selectedPlanId = "";
+        planField.value = "";
+        selectionBar.hidden = false;
+        selectionText.textContent = "Select a plan to continue.";
+        submitButton.disabled = true;
+      }
+    }
+
+    searchButton.addEventListener("click", renderPlans);
+    searchInput.addEventListener("input", renderPlans);
+    globalToggle.addEventListener("change", renderPlans);
+    searchInput.addEventListener("keydown", function (event) {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        renderPlans();
+      }
+    });
+
+    orderForm.addEventListener("submit", function () {
+      if (!planField.value) {
+        return;
+      }
+      submitButton.disabled = true;
+      submitButton.classList.add("is-loading");
+      submitLoader.hidden = false;
+    });
+  })();
+</script>
+{% endblock %}

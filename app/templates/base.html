@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}WestCW Portal{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
+  <div class="ambient ambient-three"></div>
+  <div class="page-shell">
+    <header class="site-header">
+      <a href="{{ url_for('main.home') }}" class="brand">
+        <img src="{{ url_for('static', filename='img/logo-mark.svg') }}" alt="WestCW logo">
+        <div>
+          <span class="brand-title">WestCW</span>
+          <span class="brand-subtitle">Wireless Services Portal</span>
+        </div>
+      </a>
+
+      <nav class="main-nav">
+        <a href="{{ url_for('main.home') }}">Home</a>
+        <a href="{{ url_for('main.topup') }}">Topup</a>
+        <a href="{{ url_for('main.travel_esim') }}">Travel eSIM</a>
+        {% if current_user.is_authenticated %}
+          <a href="{{ url_for('main.wallet') }}">Wallet</a>
+          <a href="{{ url_for('main.profile') }}">Profile</a>
+        {% endif %}
+        {% if current_user.is_authenticated and current_user.is_admin %}
+          <a href="{{ url_for('main.admin_dashboard') }}">Admin</a>
+        {% endif %}
+        <a href="{{ url_for('main.about') }}">About</a>
+        <a href="{{ url_for('main.contact') }}">Contact</a>
+      </nav>
+
+      <div class="header-actions">
+        {% if current_user.is_authenticated %}
+          <span class="wallet-badge">Balance: ${{ '%.2f'|format(current_user.wallet_balance or 0) }}</span>
+          <a href="{{ url_for('main.dashboard') }}" class="btn btn-ghost">{{ 'Admin Panel' if current_user.is_admin else 'Dashboard' }}</a>
+          <a href="{{ url_for('main.logout') }}" class="btn btn-primary">Logout</a>
+        {% else %}
+          <a href="{{ url_for('main.login') }}" class="btn btn-ghost">Login</a>
+          <a href="{{ url_for('main.register') }}" class="btn btn-primary">Get Started</a>
+        {% endif %}
+      </div>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="response-modal-shell" id="response-modal">
+          <div class="response-modal-backdrop"></div>
+          <div class="response-modal-card">
+            <button type="button" class="response-modal-close" id="response-modal-close" aria-label="Close">&times;</button>
+            {% for category, message in messages %}
+              <div class="response-modal-status response-{{ category }}">
+                {% if category == 'success' %}
+                  <span class="response-icon">✓</span>
+                {% elif category in ['danger', 'error'] %}
+                  <span class="response-icon">!</span>
+                {% else %}
+                  <span class="response-icon">i</span>
+                {% endif %}
+                <div>
+                  <strong>{{ 'Success' if category == 'success' else 'Update' if category == 'info' else 'Error' }}</strong>
+                  <p>{{ message }}</p>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <main class="site-main">
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+      <div>
+        <strong>WestCW</strong>
+        <p>Modern dealer-facing topup and travel eSIM management.</p>
+      </div>
+      <div class="footer-links">
+        <a href="{{ url_for('main.about') }}">About Us</a>
+        <a href="{{ url_for('main.contact') }}">Contact Us</a>
+        <a href="{{ url_for('main.login') }}">Dealer Login</a>
+      </div>
+    </footer>
+  </div>
+  <script>
+    (function () {
+      const responseModal = document.getElementById("response-modal");
+      const closeButton = document.getElementById("response-modal-close");
+      if (!responseModal || !closeButton) return;
+
+      function closeModal() {
+        responseModal.classList.add("is-hidden");
+      }
+
+      closeButton.addEventListener("click", closeModal);
+      responseModal.addEventListener("click", function (event) {
+        if (event.target === responseModal || event.target.classList.contains("response-modal-backdrop")) {
+          closeModal();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

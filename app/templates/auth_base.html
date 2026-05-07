@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}WestCW Auth{% endblock %}</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f6efe2;
+      --card: #fffdfa;
+      --text: #1b2330;
+      --muted: #5f6b7a;
+      --line: rgba(27, 35, 48, 0.12);
+      --primary: #0d6c61;
+      --shadow: 0 18px 40px rgba(39, 32, 23, 0.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      color: var(--text);
+      background: linear-gradient(180deg, #fbf8f1 0%, var(--bg) 100%);
+    }
+    .shell {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .panel {
+      width: min(100%, 980px);
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    .intro, .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      padding: 28px;
+    }
+    .eyebrow {
+      display: inline-block;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(13, 108, 97, 0.1);
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 13px;
+    }
+    h1 {
+      margin: 14px 0 10px;
+      font-size: clamp(2rem, 6vw, 3.6rem);
+      line-height: 1.05;
+      font-family: Georgia, serif;
+    }
+    p, .muted, .field-errors { color: var(--muted); }
+    .stack { display: grid; gap: 16px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .full { grid-column: 1 / -1; }
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    input, textarea, select {
+      width: 100%;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: #fff;
+      font: inherit;
+    }
+    button, .btn {
+      width: 100%;
+      padding: 14px 18px;
+      border: 0;
+      border-radius: 999px;
+      background: linear-gradient(135deg, var(--primary) 0%, #159581 100%);
+      color: #fff;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .toplink {
+      margin-top: 18px;
+      display: inline-block;
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 700;
+    }
+    .flash-stack { display: grid; gap: 10px; margin-bottom: 16px; }
+    .flash {
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: #fff;
+    }
+    .flash.error {
+      border-color: rgba(181, 63, 66, 0.28);
+      background: #fff4f4;
+      color: #8c2327;
+    }
+    .field-errors {
+      margin-top: 8px;
+      font-size: 13px;
+    }
+    .field-errors span { display: block; }
+    @media (max-width: 860px) {
+      .panel, .grid { grid-template-columns: 1fr; }
+      .full { grid-column: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="panel">
+      <section class="intro">
+        {% block intro %}{% endblock %}
+        <a href="{{ url_for('main.home') }}" class="toplink">Back to homepage</a>
+      </section>
+      <section class="card">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-stack">
+              {% for category, message in messages %}
+                <div class="flash {% if category in ['danger', 'error'] %}error{% endif %}">{{ message }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+        {% if form.errors %}
+          <div class="flash-stack">
+            <div class="flash error">
+              Please check the form fields and try again.
+            </div>
+          </div>
+        {% endif %}
+        {% block form_content %}{% endblock %}
+      </section>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,391 @@
+SimGuyz API Guide
+
+Public docs URL:
+https://www.simguyz.com/api-guide
+
+Important:
+- Use the `www` URL exactly.
+- `https://simguyz.com/api-guide` may redirect to the homepage and break automated fetchers.
+
+
+Authentication
+
+Send your API token in the Authorization header.
+Use Idempotency-Key on all write/charge endpoints.
+
+Headers:
+Authorization: Bearer sg_test_xxxxx
+Idempotency-Key: your-unique-request-key
+
+
+Base URLs
+
+Test:
+https://www.simguyz.com/api/v1
+
+Live:
+https://www.simguyz.com/api/v1
+
+
+Identifier Map
+
+TopUp:
+- field: sku
+- source: GET /api/v1/catalog/topups
+
+LinkUp Activation:
+- field: sku
+- source: GET /api/v1/catalog/activations
+
+MobileX Activation:
+- field: sku
+- source: GET /api/v1/catalog/activations
+
+Travel eSIM:
+- field: plan_id
+- source: GET /api/v1/catalog/esim
+
+T-Mobile Activation:
+- field: plan_id
+- source: GET /api/v1/catalog/activations
+
+Shipping Label:
+- request body only
+
+
+Available Endpoints
+
+GET /api/v1/wallet
+- Read API wallet balance and billing mode.
+
+GET /api/v1/transactions/{id}
+- Read saved transaction status and response.
+
+GET /api/v1/catalog/topups
+- Load visible topup SKU values.
+
+POST /api/v1/topups
+- Submit topup request.
+
+GET /api/v1/catalog/activations
+- Load LinkUp, MobileX, and T-Mobile SKU values.
+
+POST /api/v1/activations/mobilex
+- Submit MobileX physical SIM or eSIM activation.
+
+GET /api/v1/activations/mobilex/jobs/{id}
+- Track MobileX async job status.
+
+POST /api/v1/activations/linkup
+- Submit LinkUp physical or eSIM activation.
+
+POST /api/v1/activations/tmobile
+- Submit T-Mobile activation request.
+
+GET /api/v1/catalog/esim
+- Load Travel eSIM plans.
+
+POST /api/v1/esim/orders
+- Create Travel eSIM order.
+
+POST /api/v1/shipping/labels
+- Create label and tracking response.
+
+
+Request and Response Examples
+
+Wallet Request
+curl "https://www.simguyz.com/api/v1/wallet" \
+  -H "Authorization: Bearer sg_test_xxxxx"
+
+Wallet Response
+{
+  "request_id": "req_7f2b9ab1",
+  "status": "success",
+  "environment": "test",
+  "client_id": 12,
+  "client_name": "WEST COAST WIRELESS",
+  "billing_mode": "prepaid",
+  "balance": "10000.00",
+  "currency": "USD"
+}
+
+
+Transaction Lookup Request
+curl "https://www.simguyz.com/api/v1/transactions/145" \
+  -H "Authorization: Bearer sg_test_xxxxx"
+
+Transaction Lookup Response
+{
+  "request_id": "req_34be8d90",
+  "status": "success",
+  "transaction": {
+    "id": 145,
+    "environment": "test",
+    "product_type": "topup",
+    "product_key": "100039",
+    "provider": "surgepays",
+    "status": "success",
+    "sell_price": "8.40",
+    "provider_cost": "7.20",
+    "response": {
+      "sku": "YOUR_TOPUP_SKU",
+      "account_number": "5551234567",
+      "amount": "10.00"
+    }
+  }
+}
+
+
+Topup Request
+{
+  "sku": "YOUR_TOPUP_SKU",
+  "account_number": "5551234567",
+  "amount": "10.00",
+  "external_id": "topup_1001"
+}
+
+Topup Success Response
+{
+  "request_id": "req_8413a912",
+  "status": "success",
+  "transaction_id": "145",
+  "product_type": "topup",
+  "provider": "surgepays",
+  "amount_charged": "8.40",
+  "environment": "test",
+  "data": {
+    "provider_status": "approved",
+    "provider_transaction_id": "test_145",
+    "sku": "YOUR_TOPUP_SKU",
+    "account_number": "5551234567",
+    "amount": "10.00",
+    "balance_after": "9991.60"
+  }
+}
+
+Topup Failed Response
+{
+  "request_id": "req_8413a912",
+  "status": "failed",
+  "transaction_id": "145",
+  "error": {
+    "code": "INSUFFICIENT_BALANCE",
+    "message": "Wallet balance is too low."
+  },
+  "environment": "live"
+}
+
+
+MobileX Activation Request
+{
+  "activation_type": "domestic",
+  "sku": "YOUR_MOBILEX_SKU",
+  "SimType": "physical",
+  "SimNo": "1234567890123456789",
+  "AccountPin": "123456",
+  "IMEI": "123456789012345",
+  "ZipCode": "90001",
+  "external_id": "mx_1001"
+}
+
+MobileX Accepted Response
+{
+  "request_id": "req_1f4c3b20",
+  "status": "success",
+  "transaction_id": "212",
+  "product_type": "activation",
+  "product_key": "104191",
+  "provider": "mobilex",
+  "amount_charged": "9.00",
+  "environment": "live",
+  "data": {
+    "job_id": "9012",
+    "sku": "YOUR_MOBILEX_SKU",
+    "product_id": "104191"
+  }
+}
+
+
+LinkUp Activation Request
+{
+  "sku": "YOUR_LINKUP_SKU",
+  "sim": "1234567890123456789",
+  "area_code": "213",
+  "zip": "90001",
+  "imei": "123456789012345",
+  "external_id": "linkup_1001"
+}
+
+LinkUp Success Response
+{
+  "request_id": "req_7021c8de",
+  "status": "success",
+  "transaction_id": "244",
+  "product_type": "activation",
+  "product_key": "8016",
+  "provider": "linkup",
+  "amount_charged": "12.50",
+  "environment": "live",
+  "data": {
+    "provider_status": "APPROVED",
+    "provider_transaction_id": "LKP993821",
+    "phone_number": "2135559821",
+    "sku": "YOUR_LINKUP_SKU",
+    "balance_after": "756.39"
+  }
+}
+
+
+Travel eSIM Request
+{
+  "plan_id": "123",
+  "user_id": "dealer@example.com",
+  "external_id": "esim_1001"
+}
+
+Travel eSIM Success Response
+{
+  "request_id": "req_0aa9e811",
+  "status": "success",
+  "transaction_id": "302",
+  "product_type": "esim",
+  "product_key": "yesim:123",
+  "provider": "yesim",
+  "amount_charged": "18.50",
+  "environment": "live",
+  "data": {
+    "plan_id": "123",
+    "iccid": "8901000000000000000",
+    "qr_code": "LPA:1$example$code",
+    "balance_after": "723.89"
+  }
+}
+
+
+T-Mobile Activation Request
+{
+  "plan_id": "TMO_STD_1",
+  "sim": "1234567890123456789",
+  "pin": "264626",
+  "zip_code": "90001",
+  "external_id": "tmobile_1001"
+}
+
+T-Mobile Accepted Response
+{
+  "request_id": "req_8bf0ac44",
+  "status": "success",
+  "transaction_id": "415",
+  "product_type": "activation",
+  "product_key": "tmobile:TMO_STD_1",
+  "provider": "tmobile",
+  "amount_charged": "11.00",
+  "environment": "live",
+  "data": {
+    "job_id": "tm_5042",
+    "plan_id": "TMO_STD_1",
+    "sku": "YOUR_TMO_SKU"
+  }
+}
+
+
+Shipping Label Request
+{
+  "from_address": {
+    "name": "Sender Name",
+    "street1": "123 Main St",
+    "city": "Los Angeles",
+    "state": "CA",
+    "zip": "90001",
+    "country": "US"
+  },
+  "to_address": {
+    "name": "Receiver Name",
+    "street1": "456 Oak St",
+    "city": "Houston",
+    "state": "TX",
+    "zip": "77001",
+    "country": "US"
+  },
+  "parcel": {
+    "length": 8,
+    "width": 6,
+    "height": 4,
+    "weight": 16
+  }
+}
+
+Shipping Label Success Response
+{
+  "request_id": "req_21be11d2",
+  "status": "success",
+  "transaction_id": "510",
+  "product_type": "shipping",
+  "product_key": "label",
+  "provider": "easypost",
+  "amount_charged": "4.50",
+  "environment": "live",
+  "data": {
+    "label_id": "shp_123456",
+    "tracking_number": "1Z999AA10123456784",
+    "label_url": "https://label.example/123.pdf",
+    "balance_after": "719.39"
+  }
+}
+
+
+Common Error Codes
+
+AUTH_MISSING
+- Bearer token was not sent.
+
+AUTH_INVALID
+- Token is invalid.
+
+SCOPE_DENIED
+- Token does not include required scope.
+
+IDEMPOTENCY_REQUIRED
+- Charge endpoint needs Idempotency-Key.
+
+IDEMPOTENCY_CONFLICT
+- Same key reused with different payload.
+
+INSUFFICIENT_BALANCE
+- Wallet balance is too low.
+
+VALIDATION_ERROR
+- Required request fields are missing or invalid.
+
+UPSTREAM_DECLINED
+- Provider rejected the request.
+
+UPSTREAM_ERROR
+- Provider connection failed or bad response.
+
+LIVE_BRIDGE_DISABLED
+- Async live bridge is not enabled for that flow yet.
+
+
+Webhook Payload Shape
+
+{
+  "event": "transaction.success",
+  "environment": "test",
+  "transaction_id": "123",
+  "request_id": "req_xxxxx",
+  "product_type": "topup",
+  "provider": "linkup",
+  "status": "success",
+  "data": {}
+}
+
+
+Rules and Notes
+
+- Use test token first, then move to live token.
+- Use catalog endpoints to load valid SKU or plan_id values.
+- Use Idempotency-Key on all write endpoints.
+- Production requests use live wallet balance.
+- For automated readers and Codex, prefer this file or the exact `https://www.simguyz.com/api-guide` URL.

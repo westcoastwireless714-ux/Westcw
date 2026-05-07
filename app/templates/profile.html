@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_form_helpers.html" import render_field %}
+{% block title %}Profile | WestCW{% endblock %}
+{% block content %}
+<section class="page-hero compact">
+  <span class="eyebrow">Customer Profile</span>
+  <h1>Manage your store and customer details.</h1>
+  <p>Keep your profile complete so admin can verify your business information and process transactions faster.</p>
+</section>
+
+<section class="form-layout">
+  <form method="post" class="form-card">
+    {{ form.hidden_tag() }}
+    <div class="field-grid">
+      <div class="field">{{ render_field(form.full_name) }}</div>
+      <div class="field">{{ render_field(form.company_name) }}</div>
+      <div class="field">{{ render_field(form.phone_number) }}</div>
+      <div class="field">{{ render_field(form.store_name) }}</div>
+      <div class="field full">{{ render_field(form.store_address) }}</div>
+      <div class="field">{{ render_field(form.city) }}</div>
+      <div class="field">{{ render_field(form.state) }}</div>
+      <div class="field">{{ render_field(form.postal_code) }}</div>
+      <div class="field full">{{ render_field(form.notes, "input textarea") }}</div>
+    </div>
+    {{ form.submit(class_="btn btn-primary") }}
+  </form>
+
+  <aside class="side-panel">
+    <h2>Profile coverage</h2>
+    <ul>
+      <li>Customer name and contact number</li>
+      <li>Store name and business address</li>
+      <li>City, state, and postal details</li>
+      <li>Notes visible in admin profile review</li>
+    </ul>
+    <div class="side-panel-spacer"></div>
+    <h2>Wallet</h2>
+    <div class="detail-stack">
+      <div><strong>Current Balance</strong><span>${{ '%.2f'|format(current_user.wallet_balance or 0) }}</span></div>
+      <div><strong>Add Amount</strong><span><a href="{{ url_for('main.wallet') }}">Open wallet page</a></span></div>
+    </div>
+  </aside>
+</section>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% macro render_field(field, class_name="input") %}
+  {{ field.label }}
+  {{ field(class_=class_name) }}
+  {% if field.errors %}
+    <div class="field-errors">
+      {% for error in field.errors %}
+        <span>{{ error }}</span>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endmacro %}

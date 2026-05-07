@@ -1,0 +1,23 @@
+{% extends "auth_base.html" %}
+{% from "_form_helpers.html" import render_field %}
+{% block title %}Login | WestCW{% endblock %}
+{% block intro %}
+<span class="eyebrow">Dealer Login</span>
+<h1>Access your topup and activation workspace.</h1>
+<p>Use your registered account to submit requests and monitor the latest activity.</p>
+<p class="muted">If you do not have an account yet, create one from the registration page.</p>
+{% endblock %}
+{% block form_content %}
+  <form method="post" class="form-card auth-card">
+    {{ form.hidden_tag() }}
+    <div class="stack">
+      <div>
+      {{ render_field(form.email) }}
+      </div>
+      <div>
+      {{ render_field(form.password) }}
+      </div>
+      {{ form.submit(class_="btn btn-primary full-width") }}
+    </div>
+  </form>
+{% endblock %}

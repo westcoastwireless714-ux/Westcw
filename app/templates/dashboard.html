@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Dashboard | WestCW{% endblock %}
+{% block content %}
+<section class="page-hero compact">
+  <span class="eyebrow">Dealer Dashboard</span>
+  <h1>Welcome, {{ current_user.full_name }}.</h1>
+  <p>Track your latest requests and keep your profile details ready for admin review.</p>
+</section>
+
+<section class="dashboard-grid">
+  <article class="dashboard-card">
+    <div class="section-heading">
+      <h2>Profile Snapshot</h2>
+      <a href="{{ url_for('main.profile') }}">Edit profile</a>
+    </div>
+    <div class="detail-stack">
+      <div><strong>Store</strong><span>{{ current_user.store_name or 'Not added yet' }}</span></div>
+      <div><strong>Company</strong><span>{{ current_user.company_name or 'Not added yet' }}</span></div>
+      <div><strong>Phone</strong><span>{{ current_user.phone_number or 'Not added yet' }}</span></div>
+      <div><strong>Address</strong><span>{{ current_user.store_address or 'Not added yet' }}</span></div>
+    </div>
+  </article>
+  <article class="dashboard-card">
+    <div class="section-heading">
+      <h2>Wallet Snapshot</h2>
+      <a href="{{ url_for('main.wallet') }}">Open wallet</a>
+    </div>
+    <div class="detail-stack">
+      <div><strong>Current Balance</strong><span>${{ '%.2f'|format(current_user.wallet_balance or 0) }}</span></div>
+      <div><strong>Topup</strong><span><a href="{{ url_for('main.topup') }}">Create new request</a></span></div>
+      <div><strong>Travel eSIM</strong><span><a href="{{ url_for('main.travel_esim') }}">Create new order</a></span></div>
+      <div><strong>Add Amount</strong><span><a href="{{ url_for('main.wallet') }}">Submit wallet request</a></span></div>
+    </div>
+  </article>
+  <article class="dashboard-card">
+    <div class="section-heading">
+      <h2>Recent Wallet Activity</h2>
+      <a href="{{ url_for('main.wallet') }}">Full history</a>
+    </div>
+    {% if latest_wallet_entries %}
+      <div class="data-list">
+        {% for item in latest_wallet_entries %}
+          <div class="data-row">
+            <strong>{{ item.entry_type.replace('_', ' ')|title }}</strong>
+            <span>${{ '%.2f'|format(item.amount) }} | {{ item.status }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-state">No wallet activity yet.</p>
+    {% endif %}
+  </article>
+  <article class="dashboard-card">
+    <div class="section-heading">
+      <h2>Quick Actions</h2>
+    </div>
+    <div class="detail-stack">
+      <div><strong>Topup</strong><span><a href="{{ url_for('main.topup') }}">Create new request</a></span></div>
+      <div><strong>Travel eSIM</strong><span><a href="{{ url_for('main.travel_esim') }}">Create new order</a></span></div>
+      <div><strong>Profile</strong><span><a href="{{ url_for('main.profile') }}">Update customer/store details</a></span></div>
+    </div>
+  </article>
+</section>
+
+<section class="dashboard-grid">
+  <article class="dashboard-card">
+    <div class="section-heading">
+      <h2>Recent Topups</h2>
+      <a href="{{ url_for('main.topup') }}">New topup</a>
+    </div>
+    {% if latest_topups %}
+      <div class="data-list">
+        {% for item in latest_topups %}
+          <div class="data-row">
+            <strong>{{ item.product_title or item.network }} | ${{ item.amount }}</strong>
+            <span>{{ item.phone_number }} | {{ item.status }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-state">No topup requests submitted yet.</p>
+    {% endif %}
+  </article>
+
+  <article class="dashboard-card">
+    <div class="section-heading">
+      <h2>Recent Travel eSIM Orders</h2>
+      <a href="{{ url_for('main.travel_esim') }}">New order</a>
+    </div>
+    {% if latest_esim_orders %}
+      <div class="data-list">
+        {% for item in latest_esim_orders %}
+          <div class="data-row data-row-block">
+            <div class="esim-order-summary">
+              <strong>{{ item.country }} | {{ item.plan_name }}</strong>
+              <span>{{ item.user_identifier }} | {{ item.status }}</span>
+              {% if item.iccid %}
+                <span>ICCID: {{ item.iccid }}</span>
+              {% endif %}
+              {% if item.qr_code %}
+                <div class="qr-preview-card">
+                  {% if esim_qr_images.get(item.id) %}
+                    <img src="{{ esim_qr_images[item.id] }}" alt="QR code for {{ item.plan_name }}">
+                  {% else %}
+                    <div class="qr-preview-fallback">QR</div>
+                  {% endif %}
+                  <div class="qr-preview-copy">
+                    <strong>Scan To Install</strong>
+                    <span>Open your phone camera and scan this QR code. If image is unavailable, use the activation code below.</span>
+                    <code>{{ item.qr_code }}</code>
+                  </div>
+                </div>
+              {% endif %}
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p class="empty-state">No travel eSIM orders submitted yet.</p>
+    {% endif %}
+  </article>
+</section>
+{% endblock %}
